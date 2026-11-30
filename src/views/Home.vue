@@ -71,8 +71,8 @@ onMounted(() => {
   list.value = storeNoteCard.list
 })
 
-const onDragEnd = () => {
-  storeNoteCard.saveNoteCardList(list.value)
+const onDragEnd = async () => {
+  await storeNoteCard.saveNoteCardList(list.value)
 }
 
 watch(

@@ -3,6 +3,7 @@ import {
   getNoteCardList,
   modifyNoteCard,
   NoteCardModel,
+  setNoteCardList,
 } from '@renderer/tauri/store-api'
 import dayjs from 'dayjs'
 import emitter from '@renderer/utils/emitter'
@@ -73,13 +74,14 @@ export const clearNoteCardTimerTask = async () => {
   clearTimer()
   const list: NoteCardModel[] = await getNoteCardList()
 
-  for (const item of list) {
-    item.notification = 'none'
-    item.timePickerDay = ''
-    item.timePickerOnce = ''
-    await modifyNoteCard(item)
-    console.log(item)
-  }
+  const clearedList = list.map((item) => ({
+    ...item,
+    notification: 'none' as const,
+    timePickerOnce: '',
+    timePickerDay: '',
+  }))
+
+  await setNoteCardList(clearedList)
 
   // 更新 pinia 中的便签列表
   emitter.emit('note-card-list-update')

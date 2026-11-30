@@ -22,19 +22,19 @@ export const useNoteCardStore = defineStore('note-card-store', () => {
 
   const addNoteCard = async (item: NoteCardModel) => {
     list.value.push(item)
-    saveNoteCardList(list.value)
+    await saveNoteCardList(list.value)
   }
 
   const deleteNoteCard = async (id: string) => {
     list.value = list.value.filter((item) => item.id !== id)
-    saveNoteCardList(list.value)
+    await saveNoteCardList(list.value)
   }
 
   const updateNoteCard = async (item: NoteCardModel) => {
     const i = list.value.find((i) => i.id === item.id)
     if (i) {
       Object.assign(i, item)
-      saveNoteCardList(list.value)
+      await saveNoteCardList(list.value)
     } else {
       console.log('更新 note card 出错: ', item)
     }

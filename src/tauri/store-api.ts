@@ -75,7 +75,7 @@ export const modifyNoteCard = async (item: NoteCardModel) => {
   const i = list.find((i) => i.id === item.id)
   if (i) {
     Object.assign(i, item)
-    setNoteCardList(list)
+    await setNoteCardList(list)
   } else {
     console.log('修改 note card 出错: ', item)
   }

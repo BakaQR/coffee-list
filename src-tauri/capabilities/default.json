@@ -24,6 +24,7 @@
     "autostart:allow-disable",
     "autostart:allow-is-enabled",
     "cli:default",
-    "cli:allow-cli-matches"
+    "cli:allow-cli-matches",
+    "log:default"
   ]
 }

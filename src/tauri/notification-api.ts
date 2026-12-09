@@ -5,6 +5,7 @@ import {
 } from '@tauri-apps/plugin-notification'
 import { getSettingOptions } from '@renderer/tauri/store-api'
 import { invoke } from '@tauri-apps/api/core'
+import { tauriLog } from '@renderer/utils/logger'
 
 const checkPermission = async () => {
   if (!(await isPermissionGranted())) {
@@ -33,6 +34,8 @@ export const enqueuePersistedNotification = async (
     body: body,
     sound: sound,
   })
+
+  tauriLog('info', `[notification-api]: 发送通知成功：[${title}]`)
 
   return true
 }

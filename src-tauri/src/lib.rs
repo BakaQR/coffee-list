@@ -100,6 +100,12 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_cli::init())
         .plugin(tauri_plugin_autostart::Builder::new().args(["--autostart"]).build(),)
+        .plugin(tauri_plugin_log::Builder::new()
+            .file_open_strategy(tauri_plugin_log::FileOpenStrategy::Rotate)
+            .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepSome(7))
+            .max_file_size(5 * 1024 * 1024)
+            .build(),
+        )
         .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {
             let _ = _app
                 .get_webview_window("main")

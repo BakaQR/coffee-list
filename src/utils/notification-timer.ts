@@ -11,6 +11,12 @@ import { tauriLog } from './logger'
 import duration from 'dayjs/plugin/duration'
 import { ref } from 'vue'
 
+// 定时偏移 用于延后定时器的设定时间
+// 由于电脑存在秒数时间波动，有时候会提前了3秒左右进行通知
+// 导致定时时间到了后，下次通知时间是3秒后再次进行，从而导致重复通知的效果
+// 目前仅在 startDailyLoop 中使用
+const TIMER_OFFSET = 5000
+
 // 定时器列表
 const timerIdList: ReturnType<typeof setTimeout>[] = []
 
@@ -29,11 +35,17 @@ export const clearTimer = () => {
 
 const startDailyLoop = async (item: NoteCardModel) => {
   const scheduleNext = () => {
+    // 获取目标时间
     let target = dayjs(item.timePickerDay, 'HH:mm')
+    // 获取精确到秒的时间 用于写入到日志中
     const targetAccurate = target.format('YYYY-MM-DD HH:mm:ss')
+    // 设定时间已经过期，意味着应该是明天通知，因此加算1天
     if (target.isBefore(dayjs())) target = target.add(1, 'day')
-    const delay = target.diff(dayjs())
+    // 计算计时器所用延时 加上偏移量防抖
+    const delay = target.diff(dayjs()) + TIMER_OFFSET
+    // 开启dayjs扩展
     dayjs.extend(duration)
+    // 将延时格式化为 HH:mm:ss
     const delayStr = dayjs.duration(delay).format('HH:mm:ss')
     tauriLog('info', `[notification-timer]: 「${item.title}」添加计时器，剩余时间: ${delayStr}`)
     addTimer(async () => {
@@ -110,5 +122,6 @@ export const clearNoteCardTimerTask = async () => {
   // 更新 pinia 中的便签列表
   emitter.emit('note-card-list-update')
 
+  tauriLog('info', `[notification-timer]: 已清除所有计时器`)
   isClear.value = false
 }

@@ -104,6 +104,7 @@ pub fn run() {
             .file_open_strategy(tauri_plugin_log::FileOpenStrategy::Rotate)
             .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepSome(7))
             .max_file_size(5 * 1024 * 1024)
+            .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseLocal)
             .build(),
         )
         .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {

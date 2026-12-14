@@ -38,13 +38,15 @@ export const isTimePassedToday = (timeStr: string): boolean => {
 }
 
 // delay 格式化
-export const formatDelay = (ms: number) => {
-  const totalMinutes = Math.floor(ms / (1000 * 60)) // 总分钟数（向下取整）
-  const hours = String(Math.floor(totalMinutes / 60))
-  const minutes = String(totalMinutes % 60).padStart(2, '0')
-  if (hours === '0') {
-    return `${minutes}分钟后`
-  } else {
-    return `${hours}小时${minutes}分钟后`
-  }
+export const formatDelay = (delayMs: number): string => {
+  const totalSeconds = Math.max(0, Math.ceil(delayMs / 1000))
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+
+  return [
+    String(hours).padStart(2, '0'),
+    String(minutes).padStart(2, '0'),
+    String(seconds).padStart(2, '0'),
+  ].join(':')
 }

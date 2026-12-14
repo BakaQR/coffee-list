@@ -5,14 +5,15 @@ import {
   NoteCardModel,
   setNoteCardList,
 } from '@renderer/tauri/store-api'
+import { ref } from 'vue'
 import dayjs from 'dayjs'
 import emitter from '@renderer/utils/emitter'
-import { tauriLog } from './logger'
+import { logWarn, tauriLog } from '@renderer/utils/logger'
 import duration from 'dayjs/plugin/duration'
-import { ref } from 'vue'
+import { formatDelay } from '@renderer/utils/time'
 
 // 定时偏移 用于延后定时器的设定时间
-// 由于电脑存在秒数时间波动，有时候会提前了3秒左右进行通知
+// 由于电脑存在秒数时间波动，有时候会提前进行通知
 // 导致定时时间到了后，下次通知时间是3秒后再次进行，从而导致重复通知的效果
 // 目前仅在 startDailyLoop 中使用
 const TIMER_OFFSET = 5000
@@ -35,29 +36,83 @@ export const clearTimer = () => {
 
 const startDailyLoop = async (item: NoteCardModel) => {
   const scheduleNext = () => {
-    // 获取目标时间
+    const now = dayjs()
     let target = dayjs(item.timePickerDay, 'HH:mm')
-    // 获取精确到秒的时间 用于写入到日志中
-    const targetAccurate = target.format('YYYY-MM-DD HH:mm:ss')
-    // 设定时间已经过期，意味着应该是明天通知，因此加算1天
-    if (target.isBefore(dayjs())) target = target.add(1, 'day')
-    // 计算计时器所用延时 加上偏移量防抖
-    const delay = target.diff(dayjs()) + TIMER_OFFSET
-    // 开启dayjs扩展
-    dayjs.extend(duration)
-    // 将延时格式化为 HH:mm:ss
-    const delayStr = dayjs.duration(delay).format('HH:mm:ss')
-    tauriLog('info', `[notification-timer]: 「${item.title}」添加计时器，剩余时间: ${delayStr}`)
-    addTimer(async () => {
+
+    // fireAt 是真正允许发送通知的时间：设定时间 + 偏移
+    let fireAt = target.add(TIMER_OFFSET, 'millisecond')
+
+    // 只有当“设定时间 + 偏移”已经过去，才排到明天。
+    // 例如现在提前发送通知时间 18:01:22，设定时间是 18:01，偏移 30 秒，
+    // 那 fireAt 是今天 18:01:30，应再等 8 秒，而不是排到明天。
+    if (fireAt.valueOf() <= now.valueOf()) {
+      logWarn(
+        'notification-timer',
+        `目标时间: ${fireAt.format('YYYY-MM-DD HH:mm:ss')} 已过期`
+      )
+      target = target.add(1, 'day')
+      fireAt = target.add(TIMER_OFFSET, 'millisecond')
+      logWarn(
+        'notification-timer',
+        `重设通知时间: ${fireAt.format('YYYY-MM-DD HH:mm:ss')}`
+      )
+    }
+
+    const delay = Math.max(0, fireAt.diff(now))
+    const targetText = target.format('YYYY-MM-DD HH:mm:ss')
+    const fireAtText = fireAt.format('YYYY-MM-DD HH:mm:ss')
+
+    tauriLog(
+      'info',
+      `[notification-timer]: 「${item.title}」设置目标=${targetText}，` +
+        `偏移触发时间=${fireAtText}，剩余=${formatDelay(delay)}`,
+    )
+
+    const checkAndFire = async () => {
+      // 当前时间与偏移触发时间进行比较，如果未达到触发时间则跳过
+      const callbackTime = dayjs()
+      const remaining = fireAt.diff(callbackTime)
+
+      // setTimeout 提前回调时不通知，只按绝对时间重新等待。
+      if (remaining > 0) {
+        tauriLog(
+          'warn',
+          `[notification-timer]: 「${item.title}」计时器提前触发，` +
+            `当前=${callbackTime.format('YYYY-MM-DD HH:mm:ss.SSS')}，` +
+            `fireAt=${fireAtText}，重新等待=${remaining}ms`,
+        )
+
+        addTimer(() => {
+          void checkAndFire()
+        }, remaining)
+
+        return
+      }
+
+      const firedAt = callbackTime
+
       await enqueuePersistedNotification(
         '便签定时通知',
-        '便签：「' + item.title + '」已到达设定时间'
+        `便签：「${item.title}」已到达设定时间`,
       )
       emitter.emit('notification-over')
-      tauriLog('info', `[notification-timer]: 已到达设定时间: ${targetAccurate}`)
+
+      tauriLog(
+        'info',
+        `[notification-timer]: 「${item.title}」通知完成，` +
+          `目标=${targetText}，偏移触发时间=${fireAtText}，` +
+          `实际触发=${firedAt.format('YYYY-MM-DD HH:mm:ss.SSS')}，` +
+          `偏差=${firedAt.diff(fireAt)}ms`,
+      )
+
       scheduleNext()
+    }
+
+    addTimer(() => {
+      void checkAndFire()
     }, delay)
   }
+
   scheduleNext()
 }
 

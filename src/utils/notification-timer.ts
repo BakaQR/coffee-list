@@ -65,7 +65,7 @@ const startDailyLoop = async (item: NoteCardModel) => {
     tauriLog(
       'info',
       `[notification-timer]: 「${item.title}」设置目标=${targetText}，` +
-        `偏移触发时间=${fireAtText}，剩余=${formatDelay(delay)}`,
+        `偏移触发时间=${fireAtText}，剩余=${formatDelay(delay)}`
     )
 
     const checkAndFire = async () => {
@@ -79,7 +79,7 @@ const startDailyLoop = async (item: NoteCardModel) => {
           'warn',
           `[notification-timer]: 「${item.title}」计时器提前触发，` +
             `当前=${callbackTime.format('YYYY-MM-DD HH:mm:ss.SSS')}，` +
-            `fireAt=${fireAtText}，重新等待=${remaining}ms`,
+            `fireAt=${fireAtText}，重新等待=${remaining}ms`
         )
 
         addTimer(() => {
@@ -93,7 +93,7 @@ const startDailyLoop = async (item: NoteCardModel) => {
 
       await enqueuePersistedNotification(
         '便签定时通知',
-        `便签：「${item.title}」已到达设定时间`,
+        `便签：「${item.title}」已到达设定时间`
       )
       emitter.emit('notification-over')
 
@@ -102,7 +102,7 @@ const startDailyLoop = async (item: NoteCardModel) => {
         `[notification-timer]: 「${item.title}」通知完成，` +
           `目标=${targetText}，偏移触发时间=${fireAtText}，` +
           `实际触发=${firedAt.format('YYYY-MM-DD HH:mm:ss.SSS')}，` +
-          `偏差=${firedAt.diff(fireAt)}ms`,
+          `偏差=${firedAt.diff(fireAt)}ms`
       )
 
       scheduleNext()
@@ -122,7 +122,10 @@ const startOnce = async (item: NoteCardModel) => {
   const delay = target.diff(dayjs())
   dayjs.extend(duration)
   const delayStr = dayjs.duration(delay).format('HH:mm:ss')
-  tauriLog('info', `[notification-timer]: 「${item.title}」添加计时器，剩余时间: ${delayStr}`)
+  tauriLog(
+    'info',
+    `[notification-timer]: 「${item.title}」添加计时器，剩余时间: ${delayStr}`
+  )
   addTimer(async () => {
     item.notification = 'none'
     item.timePickerOnce = ''
@@ -140,7 +143,7 @@ const startOnce = async (item: NoteCardModel) => {
 const isRegistering = ref(false)
 // 注册通知事件 目前是直接查询整个便签列表覆盖注册
 export const registerNoteCardTimerTask = async () => {
-  if(isRegistering.value) return
+  if (isRegistering.value) return
   isRegistering.value = true
 
   clearTimer()
@@ -159,7 +162,7 @@ export const registerNoteCardTimerTask = async () => {
 const isClear = ref(false)
 // 清除所有便签的通知及定时器
 export const clearNoteCardTimerTask = async () => {
-  if(isClear.value) return
+  if (isClear.value) return
   isClear.value = true
 
   clearTimer()

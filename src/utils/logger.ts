@@ -6,8 +6,8 @@ import {
   warn,
   error,
   trace,
-  LogOptions
-} from "@tauri-apps/plugin-log";
+  LogOptions,
+} from '@tauri-apps/plugin-log'
 
 type LogLevel = 'debug' | 'info' | 'warn' | 'error' | 'trace'
 
@@ -21,7 +21,7 @@ const tauriLogLevelToFunction: Record<
   info,
   warn,
   error,
-  trace
+  trace,
 }
 
 // 写入到日志文件
@@ -43,12 +43,12 @@ export const tauriLog = async (level: LogLevel, value: unknown) => {
 }
 
 // 控制台输出的日志
-export const log = (name: string, ...args: any[]) => {
+export const log = (name: string, ...args: unknown[]) => {
   console.log(`[${name}]: `, ...args)
 }
-export const logWarn = (name: string, ...args: any[]) => {
+export const logWarn = (name: string, ...args: unknown[]) => {
   console.warn(`[${name}]: `, ...args)
 }
-export const logError = (name: string, ...args: any[]) => {
+export const logError = (name: string, ...args: unknown[]) => {
   console.error(`[${name}]: `, ...args)
 }

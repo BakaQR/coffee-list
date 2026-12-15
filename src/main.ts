@@ -27,6 +27,11 @@ await silentStart()
 import { registerNoteCardTimerTask } from '@renderer/utils/notification-timer'
 await registerNoteCardTimerTask()
 
+// dayjs使用中文
+import dayjs from 'dayjs'
+import 'dayjs/locale/zh-cn'
+dayjs.locale('zh-cn')
+
 const app = createApp(App)
 
 app.use(router)

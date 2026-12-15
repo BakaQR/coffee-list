@@ -6,6 +6,10 @@ export type Events = {
   'note-card-list-update': void
   // 通知触发事件
   'notification-over': void
+
+  // Bill
+  // 更新 pinia list
+  'bill-list-update': void
 }
 
 const emitter = mitt<Events>()

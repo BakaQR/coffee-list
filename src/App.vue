@@ -54,6 +54,9 @@ const selectedKeys = ref<string[]>(['/'])
 const pageNoteCardTitle = computed(() =>
   storeSettings.options.iconTooltip ? '便签' : ''
 )
+const pageBillTitle = computed(() =>
+  storeSettings.options.iconTooltip ? '账单' : ''
+)
 const pageSettingsTitle = computed(() =>
   storeSettings.options.iconTooltip ? '设置' : ''
 )
@@ -64,6 +67,12 @@ const items = reactive([
     icon: () => h(BookOutlined, { class: 'text-4xl' }),
     label: '便签',
     title: pageNoteCardTitle,
+  },
+  {
+    key: '/bill',
+    icon: () => h(SnippetsOutlined),
+    label: '账单',
+    title: pageBillTitle,
   },
   {
     key: '/settings',
@@ -79,7 +88,11 @@ const handleMenuRouterTo = ({ key }: { key: string }) => {
 }
 
 import { useSettingsStore } from '@renderer/pinia/stores/setting-store'
-import { BookOutlined, SettingOutlined } from '@ant-design/icons-vue'
+import {
+  BookOutlined,
+  SettingOutlined,
+  SnippetsOutlined,
+} from '@ant-design/icons-vue'
 const storeSettings = useSettingsStore()
 
 onMounted(async () => {

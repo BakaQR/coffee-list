@@ -2,11 +2,15 @@ import { load } from '@tauri-apps/plugin-store'
 import { nanoid } from 'nanoid'
 import { updateTrayState } from './tray-manager'
 import { updateAutoStartState } from './autostart'
+import { BillItemModel } from '@renderer/type/bill'
+import { tauriLog } from '@renderer/utils/logger'
 
 // 设置
 const storeSettings = await load('settings.json')
 // 便签卡片数据集
 const storeNoteCards = await load('note-card.json')
+// 账单
+const storeBill = await load('bill.json')
 
 // 数据初始化
 export const initialStore = async () => {
@@ -15,6 +19,9 @@ export const initialStore = async () => {
   }
   if ((await storeNoteCards.keys()).length === 0) {
     await initialNoteCardData()
+  }
+  if ((await storeBill.keys()).length === 0) {
+    await initialBillData()
   }
 }
 
@@ -93,4 +100,46 @@ const initialNoteCardData = async () => {
     timePickerDay: '',
   }
   await storeNoteCards.set('list', [defaultNoteCard])
+}
+
+// 上面的旧代码没有把数据类型放置到 /type 中，懒得动了，以后的都放在 /tpye 中
+
+// 账单
+const BILL_LIST = 'list'
+
+// 获取账单列表 空数据返回空数组 避免返回 undefined 搞得每次使用都要判有无
+export const getBillList = async () => {
+  return (await storeBill.get<BillItemModel[]>(BILL_LIST)) ?? []
+}
+
+// 添加账单，tauri-sotre 没有尾部追加数据的函数，只能先全量获取手动添加后全量重设
+export const addBill = async (bill: BillItemModel) => {
+  try {
+    const list = await getBillList()
+    await storeBill.set(BILL_LIST, [...list, bill])
+    return true
+  } catch (e) {
+    tauriLog('error', `[store-api] addBill失败: ${e}`)
+    return false
+  }
+}
+
+// 删除单张账单
+export const deleteBill = async (bill: BillItemModel) => {
+  try {
+    const list = await getBillList()
+    const nextList = list.filter((item) => item.uuid !== bill.uuid)
+    // 根据前后两个 list 的长度来判断是否删除成功
+    if (nextList.length === list.length) return false
+    await storeBill.set(BILL_LIST, nextList)
+    return true
+  } catch (e) {
+    tauriLog('error', `[store-api] deleteBill失败: ${e}`)
+    return false
+  }
+}
+
+// 初始化数据
+const initialBillData = async () => {
+  await storeBill.set(BILL_LIST, [])
 }

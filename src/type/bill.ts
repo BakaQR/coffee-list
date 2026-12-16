@@ -7,7 +7,7 @@ export interface BillItemModel {
   // 价格
   value: number
   // 类型
-  type: string
+  type: BillItemTypeValue
   // 日期
   date: string
 }

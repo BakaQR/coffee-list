@@ -14,7 +14,7 @@
               <div class="flex gap-4">
                 <a-form-item name="text" class="m-0!">
                   <div class="flex items-center gap-1">
-                    名字
+                    名称
                     <a-input v-model:value="formState.text" class="w-30!" />
                   </div>
                 </a-form-item>
@@ -62,7 +62,42 @@
         <div>
           <a-card>
             <div class="flex flex-col gap-4">
-              <p v-for="item in list" :key="item.uuid">{{ item.text }}</p>
+              <a-table :columns="columns" :data-source="list" bordered>
+                <template
+                  #bodyCell="{
+                    column,
+                    record,
+                  }: {
+                    column: any
+                    record: BillItemModel
+                  }"
+                >
+                  <template v-if="column.key === 'text'">
+                    {{ record.text }}
+                  </template>
+                  <template v-else-if="column.key === 'value'">
+                    <a-tag
+                      :color="getValueTagColor(record.value)"
+                      class="mx-0!"
+                    >
+                      {{ record.value }}
+                    </a-tag>
+                  </template>
+                  <template v-else-if="column.key === 'type'">
+                    {{ findFormTypeByValue(record.type) }}
+                  </template>
+                  <template v-else-if="column.key === 'action'">
+                    <a-button
+                      type="primary"
+                      size="small"
+                      danger
+                      @click="handleDelete(record)"
+                    >
+                      <span class="text-mini">删除</span>
+                    </a-button>
+                  </template>
+                </template>
+              </a-table>
             </div>
           </a-card>
         </div>
@@ -72,7 +107,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive } from 'vue'
+import { computed, h, onMounted, reactive } from 'vue'
 import LayoutTemplate from '@renderer/components/layout/LayoutTemplate.vue'
 import {
   BillItemModel,
@@ -83,6 +118,41 @@ import { useNanoid } from '@renderer/utils/nanoid'
 import type { Rule } from 'ant-design-vue/es/form'
 import dayjs, { type Dayjs } from 'dayjs'
 import { useBillStore } from '@renderer/pinia/stores/bill-store'
+import { message, Modal } from 'ant-design-vue'
+import { ExclamationCircleOutlined } from '@ant-design/icons-vue'
+
+// 表格列
+const columns = [
+  {
+    title: '名称',
+    dataIndex: 'text',
+    key: 'text',
+  },
+  {
+    title: '价格',
+    dataIndex: 'value',
+    key: 'value',
+    align: 'center',
+  },
+  {
+    title: '类型',
+    dataIndex: 'type',
+    key: 'type',
+    align: 'center',
+  },
+  {
+    title: '日期',
+    dataIndex: 'date',
+    key: 'date',
+    align: 'center',
+  },
+  {
+    title: '操作',
+    dataIndex: 'action',
+    key: 'action',
+    align: 'center',
+  },
+]
 
 interface BillFormState {
   text?: string
@@ -114,13 +184,16 @@ const formTypeOptions: {
     label: '房租',
   },
 ]
+const findFormTypeByValue = (v: BillItemTypeValue) => {
+  return formTypeOptions.find((item) => item.value === v)?.label
+}
 
 const rules: Record<string, Rule[]> = {
   text: [
     {
       required: true,
       whitespace: true,
-      message: '请输入名字',
+      message: '请输入名称',
       trigger: 'blur',
     },
   ],
@@ -154,11 +227,35 @@ const handleAddBill = async () => {
   resetForm()
 }
 
+const handleDelete = async (record: BillItemModel) => {
+  Modal.confirm({
+    title: '删除账单',
+    icon: h(ExclamationCircleOutlined),
+    content: '确定要删除这张账单吗？删除后不可恢复！',
+    okText: '确定',
+    okType: 'danger',
+    cancelText: '取消',
+    async onOk() {
+      await billStore.deleteBill(record)
+      message.success('删除成功')
+    },
+    onCancel() {},
+  })
+}
+
 const resetForm = () => {
   formState.text = undefined
   formState.type = formTypeOptions[0].value
   formState.date = dayjs()
   formState.value = 0
+}
+
+const getValueTagColor = (value: number) => {
+  if (value < 10) return 'blue'
+  if (value < 20) return 'green'
+  if (value < 30) return 'orange'
+  if (value < 50) return 'pink'
+  if (value >= 50) return 'red'
 }
 
 onMounted(() => {

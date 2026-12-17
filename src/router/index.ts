@@ -1,6 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import Home from '../views/Home.vue'
-import Bill from '@renderer/views/Bill.vue'
+import Bill from '@renderer/views/Bill/index.vue'
 import Settings from '@renderer/views/Settings.vue'
 
 const routes = [

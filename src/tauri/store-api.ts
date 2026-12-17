@@ -104,7 +104,8 @@ const initialNoteCardData = async () => {
 
 // 上面的旧代码没有把数据类型放置到 /type 中，懒得动了，以后的都放在 /tpye 中
 
-// 账单
+// ————————————————————账单————————————————————
+
 const BILL_LIST = 'list'
 
 // 获取账单列表 空数据返回空数组 避免返回 undefined 搞得每次使用都要判有无
@@ -112,11 +113,12 @@ export const getBillList = async () => {
   return (await storeBill.get<BillItemModel[]>(BILL_LIST)) ?? []
 }
 
-// 添加账单，tauri-sotre 没有尾部追加数据的函数，只能先全量获取手动添加后全量重设
+// 添加账单，tauri-sotre 从头部追加数据，数据源降序排列
+// tauri-store 没有追加数据的函数，只能全量获取追加后再全量覆盖
 export const addBill = async (bill: BillItemModel) => {
   try {
     const list = await getBillList()
-    await storeBill.set(BILL_LIST, [...list, bill])
+    await storeBill.set(BILL_LIST, [bill, ...list])
     return true
   } catch (e) {
     tauriLog('error', `[store-api] addBill失败: ${e}`)
@@ -139,7 +141,20 @@ export const deleteBill = async (bill: BillItemModel) => {
   }
 }
 
+// 设置账单，全量覆盖设置
+export const setBillList = async (newList: BillItemModel[]) => {
+  try {
+    await storeBill.set(BILL_LIST, [...newList])
+    return true
+  } catch (e) {
+    tauriLog('error', `[store-api] setBill失败: ${e}`)
+    return false
+  }
+}
+
 // 初始化数据
 const initialBillData = async () => {
   await storeBill.set(BILL_LIST, [])
 }
+
+// ————————————————————账单，到此结束————————————————————

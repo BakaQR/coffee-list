@@ -33,9 +33,8 @@
                     类型
                     <a-select
                       v-model:value="formState.type"
-                      :options="formTypeOptions"
+                      :options="BILL_ITEM_TYPE_OPTIONS"
                       class="w-25!"
-                      @change="handleTypeSelectChange"
                     />
                   </div>
                 </a-form-item>
@@ -86,6 +85,9 @@
                   <template v-else-if="column.key === 'type'">
                     {{ findFormTypeByValue(record.type) }}
                   </template>
+                  <template v-else-if="column.key === 'date'">
+                    {{ formatDate(record.date) }}
+                  </template>
                   <template v-else-if="column.key === 'action'">
                     <a-button
                       type="primary"
@@ -110,8 +112,8 @@
 import { computed, h, onMounted, reactive } from 'vue'
 import LayoutTemplate from '@renderer/components/layout/LayoutTemplate.vue'
 import {
+  BILL_ITEM_TYPE_OPTIONS,
   BillItemModel,
-  BillItemTypeLable,
   BillItemTypeValue,
 } from '@renderer/type/bill'
 import { useNanoid } from '@renderer/utils/nanoid'
@@ -120,6 +122,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import { useBillStore } from '@renderer/pinia/stores/bill-store'
 import { message, Modal } from 'ant-design-vue'
 import { ExclamationCircleOutlined } from '@ant-design/icons-vue'
+import { formatDate } from '@renderer/utils/format'
 
 // 表格列
 const columns = [
@@ -133,6 +136,7 @@ const columns = [
     dataIndex: 'value',
     key: 'value',
     align: 'center',
+    sorter: (a: BillItemModel, b: BillItemModel) => a.value - b.value,
   },
   {
     title: '类型',
@@ -145,6 +149,10 @@ const columns = [
     dataIndex: 'date',
     key: 'date',
     align: 'center',
+    sorter: (a: BillItemModel, b: BillItemModel) =>
+      dayjs(a.date).valueOf() - dayjs(b.date).valueOf(),
+    // 只有升序
+    sortDirections: ['ascend'],
   },
   {
     title: '操作',
@@ -154,38 +162,16 @@ const columns = [
   },
 ]
 
+// 账单查询数据
 interface BillFormState {
   text?: string
   value?: number
   type?: BillItemTypeValue
   date?: Dayjs
 }
-
 const formState = reactive<BillFormState>({})
-
-const formTypeOptions: {
-  value: BillItemTypeValue
-  label: BillItemTypeLable
-}[] = [
-  {
-    value: 'food',
-    label: '食物',
-  },
-  {
-    value: 'daily',
-    label: '日用品',
-  },
-  {
-    value: 'electronics',
-    label: '电子产品',
-  },
-  {
-    value: 'rent',
-    label: '房租',
-  },
-]
 const findFormTypeByValue = (v: BillItemTypeValue) => {
-  return formTypeOptions.find((item) => item.value === v)?.label
+  return BILL_ITEM_TYPE_OPTIONS.find((item) => item.value === v)?.label
 }
 
 const rules: Record<string, Rule[]> = {
@@ -213,20 +199,26 @@ const billStore = useBillStore()
 
 const list = computed(() => billStore.list)
 
-const handleTypeSelectChange = () => {}
-
+// 新增账单
 const handleAddBill = async () => {
   const addBillItem: BillItemModel = {
     uuid: useNanoid(),
     text: formState.text ?? '',
     value: formState.value ?? 0,
     type: formState.type ?? 'food',
-    date: formState.date?.format('YYYY-MM-DD') ?? '0000-01-01',
+    date:
+      formState.date
+        ?.hour(dayjs().hour())
+        .minute(dayjs().minute())
+        .second(dayjs().second())
+        .millisecond(0)
+        .format('YYYY-MM-DD HH:mm:ss') ?? '0000-01-01 12:00:00',
   }
   billStore.addBill(addBillItem)
   resetForm()
 }
 
+// 删除账单
 const handleDelete = async (record: BillItemModel) => {
   Modal.confirm({
     title: '删除账单',
@@ -243,13 +235,15 @@ const handleDelete = async (record: BillItemModel) => {
   })
 }
 
+// 重置查询
 const resetForm = () => {
   formState.text = undefined
-  formState.type = formTypeOptions[0].value
+  formState.type = BILL_ITEM_TYPE_OPTIONS[0].value
   formState.date = dayjs()
   formState.value = 0
 }
 
+// 获取价格对应的tag颜色
 const getValueTagColor = (value: number) => {
   if (value < 10) return 'blue'
   if (value < 20) return 'green'

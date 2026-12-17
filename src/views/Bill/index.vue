@@ -201,18 +201,24 @@ const list = computed(() => billStore.list)
 
 // 新增账单
 const handleAddBill = async () => {
+  // 补全时分秒，用于排序
+  const now = dayjs()
+  const selectedDate = formState.date ?? now
+  // 如果添加日期不是今天，则直接设为23:59:59，让降序显示时显示在当天的最顶端
+  const billDate = selectedDate.isSame(now, 'day')
+    ? selectedDate
+        .hour(now.hour())
+        .minute(now.minute())
+        .second(now.second())
+        .millisecond(0)
+    : selectedDate.hour(23).minute(59).second(59).millisecond(0)
+
   const addBillItem: BillItemModel = {
     uuid: useNanoid(),
     text: formState.text ?? '',
     value: formState.value ?? 0,
     type: formState.type ?? 'food',
-    date:
-      formState.date
-        ?.hour(dayjs().hour())
-        .minute(dayjs().minute())
-        .second(dayjs().second())
-        .millisecond(0)
-        .format('YYYY-MM-DD HH:mm:ss') ?? '0000-01-01 12:00:00',
+    date: billDate.format('YYYY-MM-DD HH:mm:ss'),
   }
   billStore.addBill(addBillItem)
   resetForm()

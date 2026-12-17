@@ -118,7 +118,11 @@ export const getBillList = async () => {
 export const addBill = async (bill: BillItemModel) => {
   try {
     const list = await getBillList()
-    await storeBill.set(BILL_LIST, [bill, ...list])
+    // 添加后根据 bill 的 date 进行降序排列后再重新覆盖数据源
+    const nextList = [...[...list, bill]].sort((a, b) =>
+      b.date.localeCompare(a.date)
+    )
+    await storeBill.set(BILL_LIST, nextList)
     return true
   } catch (e) {
     tauriLog('error', `[store-api] addBill失败: ${e}`)
